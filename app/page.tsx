@@ -1,103 +1,225 @@
-import Image from "next/image";
+'use client'
+
+import { useState, useEffect } from 'react'
+import Header from '@/components/header'
+import TaskInput from '@/components/task-input'
+import TaskList from '@/components/task-list'
+import ScenarioSelector from '@/components/scenario-selector'
+import SimulationControls from '@/components/simulation-controls'
+import ResultsPanel from '@/components/results-panel'
+import { Card } from '@/components/ui/card'
+import TraceUploadVisualizer from '@/components/trace-upload-visualizer'
+
+
+interface Task {
+  name: string
+  C: number
+  T: number
+  D: number
+}
+
+interface Job {
+  taskName: string
+  releaseTime: number
+  remainingTime: number
+  absoluteDeadline: number
+  finished: boolean
+  missedDeadline: boolean
+}
+
+interface SimulationResult {
+  algoName: string
+  schedule: Array<{ time: number; runningTask: string }>
+  utilization: number
+  missedJobsCount: number
+  preemptions: number
+  jobs: Job[]
+}
+
+interface Scenario {
+  id: string
+  name: string
+  description: string
+  tasks: Task[]
+  tMax: number
+}
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [tMax, setTMax] = useState(100)
+  const [scenarios, setScenarios] = useState<Scenario[]>([])
+  const [results, setResults] = useState<SimulationResult[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [selectedAlgorithms, setSelectedAlgorithms] = useState<string[]>([
+    'RMS',
+    'EDF',
+    'FCFS',
+    'RR',
+  ])
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  // Fetch scenarios on mount
+  useEffect(() => {
+    const fetchScenarios = async () => {
+      try {
+        const response = await fetch('/api/scenarios')
+        const data = await response.json()
+        setScenarios(data.scenarios || [])
+      } catch (error) {
+        console.error('Failed to fetch scenarios:', error)
+      }
+    }
+    fetchScenarios()
+  }, [])
+
+  const handleAddTask = (task: Task) => {
+    setTasks([...tasks, task])
+  }
+
+  const handleDeleteTask = (index: number) => {
+    setTasks(tasks.filter((_, i) => i !== index))
+  }
+
+  const handleClearTasks = () => {
+    setTasks([])
+  }
+
+  const handleLoadScenario = (scenario: Scenario) => {
+    setTasks(scenario.tasks)
+    setTMax(scenario.tMax)
+    setResults([])
+  }
+
+  const handleGenerateRandomTasks = (count: number) => {
+    const periods = [5, 10, 15, 20]
+    const newTasks: Task[] = []
+    for (let i = 0; i < count; i++) {
+      const T = periods[Math.floor(Math.random() * periods.length)]
+      const C = Math.floor(Math.random() * (T - 1)) + 1
+      newTasks.push({
+        name: `Task${i + 1}`,
+        C,
+        T,
+        D: T,
+      })
+    }
+    setTasks(newTasks)
+  }
+
+  const handleRunSimulation = async () => {
+    if (tasks.length === 0) {
+      alert('Please add at least one task')
+      return
+    }
+
+    setIsLoading(true)
+    try {
+      const response = await fetch('/api/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tasks,
+          tMax,
+          algorithms: selectedAlgorithms,
+        }),
+      })
+      const data = await response.json()
+      setResults(data.results || [])
+    } catch (error) {
+      console.error('Simulation failed:', error)
+      alert('Simulation failed. Please check your input.')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <main className="container mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left Column: Controls */}
+          <div className="lg:col-span-1 space-y-6">
+            {/* Task Input Section */}
+            <Card className="p-6">
+              <h2 className="text-lg font-semibold mb-4 text-foreground">
+                Add Task
+              </h2>
+              <TaskInput onAddTask={handleAddTask} />
+            </Card>
+
+            {/* Task List */}
+            {tasks.length > 0 && (
+              <Card className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-semibold text-foreground">
+                    Tasks ({tasks.length})
+                  </h2>
+                  <button
+                    onClick={handleClearTasks}
+                    className="text-sm text-destructive hover:text-destructive/80 font-medium"
+                  >
+                    Clear All
+                  </button>
+                </div>
+                <TaskList
+                  tasks={tasks}
+                  onDeleteTask={handleDeleteTask}
+                />
+              </Card>
+            )}
+
+            {/* Scenario Selector */}
+            {scenarios.length > 0 && (
+              <Card className="p-6">
+                <h2 className="text-lg font-semibold mb-4 text-foreground">
+                  Load Scenario
+                </h2>
+                <ScenarioSelector
+                  scenarios={scenarios}
+                  onSelectScenario={handleLoadScenario}
+                />
+              </Card>
+            )}
+
+            {/* Simulation Controls */}
+            <Card className="p-6">
+              <h2 className="text-lg font-semibold mb-4 text-foreground">
+                Simulation Setup
+              </h2>
+              <SimulationControls
+                tMax={tMax}
+                onTMaxChange={setTMax}
+                selectedAlgorithms={selectedAlgorithms}
+                onAlgorithmsChange={setSelectedAlgorithms}
+                onGenerateRandomTasks={handleGenerateRandomTasks}
+                onRunSimulation={handleRunSimulation}
+                isLoading={isLoading}
+              />
+            </Card>
+          </div>
+
+          {/* Right Column: Results + Trace Upload */}
+          <div className="lg:col-span-2 space-y-6">
+            {results.length > 0 ? (
+              <ResultsPanel results={results} tasks={tasks} />
+            ) : (
+              <Card className="p-12 text-center min-h-96 flex items-center justify-center">
+                <div>
+                  <p className="text-muted-foreground mb-2">
+                    Run a simulation to see results
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Add tasks and click "Run Simulation" to compare algorithms
+                  </p>
+                </div>
+              </Card>
+            )}
+
+            {/* New: real OS trace visualizer */}
+            <TraceUploadVisualizer />
+          </div>
         </div>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
     </div>
-  );
+  )
 }

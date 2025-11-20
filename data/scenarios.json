@@ -1,0 +1,56 @@
+[
+  {
+    "id": "example_rms_feasible",
+    "name": "Basic RMS Feasible",
+    "description": "Classic two-task set where RMS and EDF meet all deadlines.",
+    "tasks": [
+      { "name": "T1", "C": 1, "T": 4, "D": 4 },
+      { "name": "T2", "C": 2, "T": 5, "D": 5 }
+    ],
+    "tMax": 30
+  },
+  {
+    "id": "edf_better_than_fixed",
+    "name": "EDF Better than Fixed Priority",
+    "description": "Example where EDF can schedule the task set better than fixed-priority algorithms at higher utilization.",
+    "tasks": [
+      { "name": "T1", "C": 2, "T": 5, "D": 5 },
+      { "name": "T2", "C": 2, "T": 8, "D": 8 },
+      { "name": "T3", "C": 1, "T": 10, "D": 10 }
+    ],
+    "tMax": 80
+  },
+  {
+    "id": "rt_vs_os_demo",
+    "name": "Real-Time vs General OS Demo",
+    "description": "Shows how EDF/RMS handle deadlines better than FCFS/RR under higher load.",
+    "tasks": [
+      { "name": "T1", "C": 2, "T": 5, "D": 5 },
+      { "name": "T2", "C": 3, "T": 12, "D": 12 },
+      { "name": "T3", "C": 2, "T": 15, "D": 15 }
+    ],
+    "tMax": 90
+  },
+  {
+    "id": "heavy_load_hard_rt",
+    "name": "Heavy Load Hard-RT",
+    "description": "High utilization close to 1.0; good to demonstrate overload and deadline misses.",
+    "tasks": [
+      { "name": "T1", "C": 3, "T": 10, "D": 10 },
+      { "name": "T2", "C": 4, "T": 15, "D": 15 },
+      { "name": "T3", "C": 5, "T": 20, "D": 20 }
+    ],
+    "tMax": 100
+  },
+  {
+    "id": "low_util_all_ok",
+    "name": "Low Utilization - All OK",
+    "description": "At low utilization, both real-time and general OS schedulers behave reasonably.",
+    "tasks": [
+      { "name": "T1", "C": 1, "T": 10, "D": 10 },
+      { "name": "T2", "C": 1, "T": 12, "D": 12 },
+      { "name": "T3", "C": 1, "T": 15, "D": 15 }
+    ],
+    "tMax": 90
+  }
+]
